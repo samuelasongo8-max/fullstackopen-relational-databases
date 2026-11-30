@@ -10,6 +10,7 @@ const Blog = sequelize.define('blog', {
   year: {
     type: DataTypes.INTEGER,
     allowNull: false,
+    defaultValue: new Date().getFullYear(),
     validate: {
       isInt: {
         msg: 'Year must be an integer'

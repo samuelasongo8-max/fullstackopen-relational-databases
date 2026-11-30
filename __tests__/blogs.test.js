@@ -21,10 +21,19 @@ describe('Blog deletion ownership authorization', () => {
     await User.destroy({ where: {}, truncate: true, cascade: true })
   })
 
-  const createUserAndToken = async (overrides = {}) => {
+  let usedUsernames = new Set();
+const createUserAndToken = async (overrides = {}) => {
+    // Generate a unique username that hasn't been used before
+    let username;
+    do {
+      const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2);
+      username = overrides.username || `user${suffix}@example.com`;
+    } while (usedUsernames.has(username));
+    usedUsernames.add(username);
+    
     const user = await User.create({
       name: overrides.name || 'Test User',
-      username: overrides.username || `user${Date.now()}@example.com`,
+      username,
       password: overrides.password || 'password123'
     })
     const token = jwt.sign({ username: user.username, id: user.id }, SECRET)
