@@ -49,6 +49,7 @@ router.post('/', tokenExtractor, userExtractor, async (req, res, next) => {
       title: req.body.title,
       author: req.body.author,
       url: req.body.url,
+      year: req.body.year,
       userId: user.id
     })
     res.status(201).json(blog)
@@ -65,6 +66,9 @@ router.put('/:id', async (req, res, next) => {
       return res.status(404).end()
     }
     blog.likes = req.body.likes
+    if (req.body.year !== undefined) {
+      blog.year = req.body.year
+    }
     await blog.save()
     res.json(blog)
   } catch (error) {
