@@ -2,6 +2,7 @@ const express = require('express')
 const jwt = require('jsonwebtoken')
 const config = require('./util/config')
 const { sequelize, connectToDatabase } = require('./util/db')
+const { umzug } = require('./util/umzug-config')
 const { Sequelize } = require('sequelize')
 const { User, Blog } = require('./models')
 const blogsRouter = require('./controllers/blogs')
@@ -91,20 +92,34 @@ app.post('/api/reset', async (req, res, next) => {
 const { errorHandler } = require('./util/middleware')
 app.use(errorHandler)
 
-// Only start the server when not in test mode
+
+
+// Run pending migrations and start the server
 const start = async () => {
   try {
     await connectToDatabase()
-    await sequelize.sync()
-    console.log('Database tables synchronized successfully')
+
+    // Run pending migrations (Umzug v3) — skipped during test execution
+    if (process.env.TESTING !== 'true') {
+      const migrations = await umzug.up()
+      if (migrations.length > 0) {
+        console.log('Migrations applied:', migrations.map((m) => m.name))
+      } else {
+        console.log('No pending migrations')
+      }
+    }
+
     app.listen(config.PORT || 3001, () => {
       console.log(`Server running on port ${config.PORT || 3001}`)
     })
   } catch (error) {
     console.error('Failed to start server:', error.message)
+    process.exit(1)
   }
 }
 
+// Only start the server when not in test mode (NODE_ENV=test)
+// During tests (TESTING=true), the test runner starts the server separately
 if (process.env.NODE_ENV !== 'test') {
   start()
 }
