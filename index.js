@@ -99,14 +99,12 @@ const start = async () => {
   try {
     await connectToDatabase()
 
-    // Run pending migrations (Umzug v3) — skipped during test execution
-    if (process.env.TESTING !== 'true') {
-      const migrations = await umzug.up()
-      if (migrations.length > 0) {
-        console.log('Migrations applied:', migrations.map((m) => m.name))
-      } else {
-        console.log('No pending migrations')
-      }
+    // Run pending migrations (Umzug v3)
+    const migrations = await umzug.up()
+    if (migrations.length > 0) {
+      console.log('Migrations applied:', migrations.map((m) => m.name))
+    } else {
+      console.log('No pending migrations')
     }
 
     app.listen(config.PORT || 3001, () => {
