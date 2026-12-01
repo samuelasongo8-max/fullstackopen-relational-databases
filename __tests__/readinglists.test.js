@@ -213,4 +213,195 @@ describe('GET /api/users/:id', () => {
 
     expect(response.body.error).toContain('User not found')
   })
+
+// Exercise 23: PUT /api/readinglists/:id
+
+  test('authenticated user successfully marks their own reading-list entry as read', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: true })
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
+
+    expect(response.body.read).toBe(true)
+
+    const updatedReadingList = await ReadingList.findByPk(readingList.id)
+    expect(updatedReadingList.read).toBe(true)
+  })
+
+  test('database actually stores read = true', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: true })
+      .set('Authorization', `Bearer ${userToken}`)
+
+    const updatedReadingList = await ReadingList.findByPk(readingList.id)
+    expect(updatedReadingList.read).toBe(true)
+  })
+
+  test('authenticated user cannot update another user reading-list entry', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const otherUser = await User.create({
+      name: 'Other User',
+      username: 'other@example.com',
+      password: 'password123'
+    })
+    const otherUserToken = jwt.sign({ username: otherUser.username, id: otherUser.id }, SECRET)
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: true })
+      .set('Authorization', `Bearer ${otherUserToken}`)
+      .expect(403)
+
+    expect(response.body.error).toContain('Forbidden')
+  })
+
+  test('unauthenticated user cannot update an entry', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: true })
+      .expect(401)
+
+    expect(response.body.error).toContain('invalid token')
+  })
+
+  test('nonexistent reading-list ID returns 404', async () => {
+    const response = await request(app)
+      .put('/api/readinglists/999999')
+      .send({ read: true })
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(404)
+
+    expect(response.body.error).toContain('ReadingList not found')
+  })
+
+  test('missing read property returns 400', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(400)
+
+    expect(response.body.error).toContain('read must be a boolean')
+  })
+
+  test('invalid read value (string) returns 400', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: 'true' })
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(400)
+
+    expect(response.body.error).toContain('read must be a boolean')
+  })
+
+  test('authenticated user can update their own entry from read = true to read = false', async () => {
+    const blog = await Blog.create({
+      title: 'Test Blog',
+      author: 'Test Author',
+      url: 'https://example.com/test-blog',
+      year: 2020,
+      userId: user.id
+    })
+
+    const readingList = await ReadingList.create({
+      userId: user.id,
+      blogId: blog.id,
+      read: true
+    })
+
+    const response = await request(app)
+      .put(`/api/readinglists/${readingList.id}`)
+      .send({ read: false })
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
+
+    expect(response.body.read).toBe(false)
+
+    const updatedReadingList = await ReadingList.findByPk(readingList.id)
+    expect(updatedReadingList.read).toBe(false)
+  })
 })
