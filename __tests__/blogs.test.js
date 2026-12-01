@@ -2,6 +2,7 @@ process.env.NODE_ENV = 'test'
 
 const { app, sequelize } = require('../index')
 const { Blog, User } = require('../models')
+const { umzug } = require('../util/umzug-config')
 const request = require('supertest')
 const jwt = require('jsonwebtoken')
 
@@ -9,11 +10,10 @@ const SECRET = process.env.SECRET || 'test-secret-key'
 
 describe('Blog deletion ownership authorization', () => {
   beforeAll(async () => {
-    await sequelize.sync({ force: true })
+    await umzug.up()
   })
 
   afterAll(async () => {
-    await sequelize.close()
   })
 
   afterEach(async () => {

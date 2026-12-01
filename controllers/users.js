@@ -1,7 +1,6 @@
 const express = require('express')
 const jwt = require('jsonwebtoken')
-const { User, Blog } = require('../models')
-const bcrypt = require('bcryptjs')
+const { User, Blog, ReadingList } = require('../models')
 
 const router = express.Router()
 
@@ -79,11 +78,39 @@ router.put('/:username', async (req, res, next) => {
 // GET /api/users/:id - get user details by ID
 router.get('/:id', async (req, res, next) => {
   try {
-    const user = await User.findByPk(req.params.id)
+    const user = await User.findByPk(req.params.id, {
+      include: [
+        {
+          model: Blog,
+          as: 'readingLists',
+          attributes: { exclude: ['userId', 'user'] },
+          through: {
+            attributes: ['read']
+          }
+        }
+      ]
+    })
     if (!user) {
-      return res.status(404).end()
+      return res.status(404).json({ error: 'User not found' })
     }
-    res.json(user)
+
+    // Format the response: extract readings, exclude read property
+    const readings = user.readingLists.map(bl => ({
+      id: bl.id,
+      url: bl.url,
+      title: bl.title,
+      author: bl.author,
+      likes: bl.likes,
+      year: bl.year
+    }))
+
+    const userData = user.toJSON()
+    delete userData.passwordHash
+
+    res.json({
+      ...userData,
+      readings
+    })
   } catch (error) {
     next(error)
   }

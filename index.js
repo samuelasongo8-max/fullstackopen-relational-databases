@@ -7,12 +7,14 @@ const { Sequelize } = require('sequelize')
 const { User, Blog } = require('./models')
 const blogsRouter = require('./controllers/blogs')
 const usersRouter = require('./controllers/users')
+const readingListsRouter = require('./controllers/readinglists')
 
 const app = express()
 
 app.use(express.json())
 app.use('/api/blogs', blogsRouter)
 app.use('/api/users', usersRouter)
+app.use('/api/readinglists', readingListsRouter)
 
 // GET / - root endpoint
 app.get('/', (req, res) => {
