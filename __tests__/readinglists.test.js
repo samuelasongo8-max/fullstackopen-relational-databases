@@ -318,7 +318,7 @@ describe('GET /api/users/:id', () => {
       .send({ read: true })
       .expect(401)
 
-    expect(response.body.error).toContain('invalid token')
+    expect(response.body.error).toContain('missing token')
   })
 
   test('nonexistent reading-list ID returns 404', async () => {

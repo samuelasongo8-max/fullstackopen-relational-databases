@@ -32,6 +32,10 @@ router.post('/', async (req, res) => {
 
 // PUT /api/readinglists/:id - mark a reading-list entry as read/unread
 router.put('/:id', async (req, res) => {
+  if (!req.body) {
+    return res.status(400).json({ error: 'read must be a boolean' })
+  }
+
   const { read } = req.body
 
   if (read === undefined || typeof read !== 'boolean') {

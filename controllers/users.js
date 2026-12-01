@@ -97,6 +97,17 @@ router.get('/:id', async (req, res, next) => {
       attributes: ['read', 'id', 'blogId']
     })
 
+    // Apply read filter if provided
+    const readFilter = req.query.read
+    let filteredEntries
+    if (readFilter === 'true') {
+      filteredEntries = readingListEntries.filter(rle => rle.read === true)
+    } else if (readFilter === 'false') {
+      filteredEntries = readingListEntries.filter(rle => rle.read === false)
+    } else {
+      filteredEntries = readingListEntries
+    }
+
     // Format the response: include readingList nested object with read status and id
     const readings = user.readingLists.map(bl => {
       const rle = readingListEntries.find(rle => rle.blogId === bl.id)
@@ -121,6 +132,21 @@ router.get('/:id', async (req, res, next) => {
       ...userData,
       readings
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// PUT /api/users/:username - update name of user by username
+router.put('/:username', async (req, res, next) => {
+  try {
+    const user = await User.findOne({ where: { username: req.params.username } })
+    if (!user) {
+      return res.status(404).end()
+    }
+    user.name = req.body.name
+    await user.save()
+    res.json(user)
   } catch (error) {
     next(error)
   }
