@@ -41,7 +41,7 @@ router.post('/login', async (req, res, next) => {
   }
 })
 
-// GET /api/users - return all users with their blogs
+// POST /api/users - return all users with their blogs
 router.get('/', async (req, res, next) => {
   try {
     const users = await User.findAll({
@@ -83,10 +83,7 @@ router.get('/:id', async (req, res, next) => {
         {
           model: Blog,
           as: 'readingLists',
-          attributes: { exclude: ['userId', 'user'] },
-          through: {
-            attributes: ['read']
-          }
+          attributes: { exclude: ['userId'] }
         }
       ]
     })
@@ -94,15 +91,28 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'User not found' })
     }
 
-    // Format the response: extract readings, exclude read property
-    const readings = user.readingLists.map(bl => ({
-      id: bl.id,
-      url: bl.url,
-      title: bl.title,
-      author: bl.author,
-      likes: bl.likes,
-      year: bl.year
-    }))
+    // Get reading list entries with read status
+    const readingListEntries = await ReadingList.findAll({
+      where: { userId: user.id },
+      attributes: ['read', 'id', 'blogId']
+    })
+
+    // Format the response: include readingList nested object with read status and id
+    const readings = user.readingLists.map(bl => {
+      const rle = readingListEntries.find(rle => rle.blogId === bl.id)
+      return {
+        id: bl.id,
+        url: bl.url,
+        title: bl.title,
+        author: bl.author,
+        likes: bl.likes,
+        year: bl.year,
+        readingList: {
+          read: rle ? rle.read : false,
+          id: rle ? rle.id : bl.id
+        }
+      }
+    })
 
     const userData = user.toJSON()
     delete userData.passwordHash

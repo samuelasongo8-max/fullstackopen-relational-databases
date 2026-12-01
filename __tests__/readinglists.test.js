@@ -13,9 +13,9 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
-  await ReadingList.destroy({ where: {}, truncate: true })
-  await Blog.destroy({ where: {}, truncate: true })
-  await User.destroy({ where: {}, truncate: true })
+  await ReadingList.destroy({ where: {} })
+  await Blog.destroy({ where: {} })
+  await User.destroy({ where: {} })
 })
 
 describe('POST /api/readinglists', () => {
@@ -155,6 +155,54 @@ describe('GET /api/users/:id', () => {
     expect(response.body.username).toBe('test@example.com')
     expect(Array.isArray(response.body.readings)).toBe(true)
     expect(response.body.readings.length).toBe(0)
+  })
+
+  test('user with multiple reading-list entries has correct readingList objects', async () => {
+    const blog1 = await Blog.create({
+      title: 'Blog 1',
+      author: 'Author 1',
+      url: 'https://example.com/blog1',
+      year: 2020,
+      userId: user.id
+    })
+    const blog2 = await Blog.create({
+      title: 'Blog 2',
+      author: 'Author 2',
+      url: 'https://example.com/blog2',
+      year: 2021,
+      userId: user.id
+    })
+
+    // Create reading list entries with different read statuses
+    await ReadingList.create({
+      userId: user.id,
+      blogId: blog1.id,
+      read: true
+    })
+    await ReadingList.create({
+      userId: user.id,
+      blogId: blog2.id,
+      read: false
+    })
+
+    const response = await request(app)
+      .get(`/api/users/${user.id}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
+
+    expect(response.body.readings.length).toBe(2)
+
+    // Check first reading has read: true and correct id
+    expect(response.body.readings[0].readingList.read).toBe(true)
+    expect(response.body.readings[0].readingList.id).toBeDefined()
+
+    // Check second reading has read: false and correct id
+    expect(response.body.readings[1].readingList.read).toBe(false)
+    expect(response.body.readings[1].readingList.id).toBeDefined()
+
+    // Ensure read is NOT directly on the blog object
+    expect(response.body.readings[0]).not.toHaveProperty('read')
+    expect(response.body.readings[1]).not.toHaveProperty('read')
   })
 
   test('returns 404 for a nonexistent user', async () => {
