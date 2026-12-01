@@ -31,7 +31,7 @@ const userExtractor = async (request, response, next) => {
         return response.status(401).json({ error: 'invalid token' })
       }
       request.user = user
-    } catch (error) {   
+    } catch (error) {
       return next(error)
     }
   }
@@ -45,7 +45,7 @@ router.post('/', tokenExtractor, userExtractor, async (req, res, next) => {
     if (!user) {
       return res.status(401).json({ error: 'unknown user' })
     }
-    if (req.body.year === undefined) {
+    if (req.body.year === undefined || req.body.year === null) {
       return res.status(400).json({ error: 'year is missing' })
     }
     const blog = await Blog.create({
@@ -132,4 +132,3 @@ router.get('/', async (req, res, next) => {
 })
 
 module.exports = router
-
