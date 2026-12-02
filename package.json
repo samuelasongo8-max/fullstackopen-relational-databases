@@ -17,7 +17,7 @@
   "scripts": {
     "start": "node index.js",
     "start:test": "cross-env TESTING=true node index.js",
-    "test": "node .github/test-runner.js",
+    "test": "TESTING=true node --test --test-concurrency=1",
     "test:jest": "jest --verbose --forceExit --detectOpenHandles"
   }
 }
